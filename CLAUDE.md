@@ -30,9 +30,12 @@ organisations are not.
 ## Branches (docs/WORKFLOW.md)
 
 - `main` = GitHub's `main`, framework only. Framework work: a branch off `main`.
-- `deck/<name>` = one presentation, local, never pushed to a public remote and never merged into
-  `main`. Create / switch with `presentation_vibe work <name>`. The deck exists only there: no loose
-  copy in another checkout. Updates come in with `git merge main`.
+- `deck/<name>` = one presentation (+ its theme, merged), `theme/<name>` = one private theme. Never
+  pushed to a public remote, never merged into `main`. Create / switch with `presentation_vibe work
+  [--theme] <name>`; no loose copy in another checkout. Updates come in with `git merge main`.
+- Remotes: public unless the URL is marked (`presentation-vibe.privateRemote`). `presentation_vibe
+  backup` pushes `main`, `deck/*`, `theme/*` to the private one, never forced. Never mark a remote
+  private or force-push unless the user says so.
 - Working on a talk and the framework needs a change: separate commit (code + test + CHANGELOG,
   message without the talk), then `presentation_vibe eligible`, cherry-pick onto `main`, test there,
   `git merge main` back. Push to GitHub only when the user asks.

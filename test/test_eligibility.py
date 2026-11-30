@@ -31,7 +31,7 @@ def repo(tmp_path):
     for name in ("github", "archive"):
         sh(tmp_path, "init", "-q", "--bare", f"{name}.git")
         sh(d, "remote", "add", name, str(tmp_path / f"{name}.git"))
-    sh(d, "config", "--add", el.PRIVATE_REMOTE, "archive")
+    sh(d, "config", "--add", el.PRIVATE_REMOTE, str(tmp_path / "archive.git"))
     el.install_hooks(d)
     sh(d, "add", ".")
     sh(d, "commit", "-qm", "Start")
@@ -45,11 +45,18 @@ def write(repo, path, text="x\n"):
     p.write_text(text)
 
 
-def start_deck(repo, monkeypatch, name="talk"):
-    for mod, attr, value in ((workbranch, "REPO_ROOT", repo), (workbranch, "DECKS", repo / "decks"),
-                             (workbranch, "THEMES", repo / "themes")):
-        monkeypatch.setattr(mod, attr, value)
-    return workbranch.work(name, lambda n: write(repo, f"decks/{n}/{n}.md", "secretlab talk\n"))
+def use(repo, monkeypatch):
+    for attr, value in (("REPO_ROOT", repo), ("DECKS", repo / "decks"), ("THEMES", repo / "themes")):
+        monkeypatch.setattr(workbranch, attr, value)
+
+
+def deck_md(theme="default"):
+    return f"---\ntitle: secretlab talk\ntheme: {theme}\n---\n# A {{layout=bullets}}\n- x\n"
+
+
+def start_deck(repo, monkeypatch, name="talk", theme="default"):
+    use(repo, monkeypatch)
+    return workbranch.work_deck(name, lambda n: write(repo, f"decks/{n}/{n}.md", deck_md(theme)))
 
 
 def test_only_listed_paths_are_public():
@@ -67,7 +74,7 @@ def test_every_file_of_the_framework_is_listed():
     except RuntimeError:
         pytest.skip("not a git checkout")
     strays = [f for f in tracked if f and not el.is_public(f)]
-    assert not strays or el.current_branch(REPO_ROOT).startswith(el.DECK_BRANCH), strays
+    assert not strays or el.current_branch(REPO_ROOT).startswith(el.LOCAL_BRANCHES), strays
 
 
 def test_private_files_stay_off_main(repo):
@@ -112,7 +119,8 @@ def test_deck_branch_versions_the_deck_and_separates_framework_work(repo, monkey
     assert not (repo / "decks" / "talk" / "talk.md").exists()
     sh(repo, "cherry-pick", verdicts[-1].sha)
     sh(repo, "push", "-q", "github", "main")
-    assert workbranch.work("talk", None) == ["on branch deck/talk"]
+    write(repo, "decks/talk/animations/a/__pycache__/x.pyc")  # git leaves ignored files behind
+    assert workbranch.work_deck("talk", None) == ["on branch deck/talk"]
     assert (repo / "decks" / "talk" / "images" / "p.svg").exists()
     assert [el.judge(c, None, repo).kind for c in el.waiting("main", "HEAD", repo)] == [
         "private", "private"]  # the copied commit is no longer waiting
@@ -122,7 +130,7 @@ def test_deck_branch_versions_the_deck_and_separates_framework_work(repo, monkey
 def test_push_refuses_decks_also_under_another_name_or_past_the_hooks(repo, monkeypatch):
     start_deck(repo, monkeypatch)
     r = sh(repo, "push", "github", "deck/talk", ok=False)
-    assert r.returncode and "presentation branches stay local" in r.stderr
+    assert r.returncode and "deck and theme branches are private" in r.stderr
     r = sh(repo, "push", "github", "HEAD:refs/heads/main", ok=False)
     assert r.returncode and "private file: decks/talk/talk.md" in r.stderr
     url = sh(repo, "remote", "get-url", "github").stdout.strip()
@@ -160,12 +168,52 @@ def test_framework_updates_merge_into_a_deck_named_like_a_forbidden_term(repo, m
 
 
 def test_a_plain_push_of_a_deck_branch_fails_even_without_hooks(repo, monkeypatch):
+    sh(repo, "config", "--unset-all", el.PRIVATE_REMOTE)
     start_deck(repo, monkeypatch)
     sh(repo, "config", "push.default", "current")
     sh(repo, "config", "remote.pushDefault", "github")
     r = sh(repo, "push", "--no-verify", ok=False)
     assert r.returncode and workbranch.NO_REMOTE in r.stderr
     assert "deck" not in sh(repo, "ls-remote", "github").stdout
+
+
+def test_theme_branch_comes_with_the_deck_and_both_are_backed_up(repo, monkeypatch):
+    use(repo, monkeypatch)
+    write(repo, "themes/mine/theme.yml", "x: secretlab\n")  # a theme that is already there
+    assert "created branch theme/mine" in workbranch.work_theme("mine", None)
+    with pytest.raises(workbranch.WorkError, match="git switch main"):
+        workbranch.work_deck("talk", None)
+    sh(repo, "switch", "-q", "main")
+    assert not (repo / "themes" / "mine").exists()
+    assert "merged theme/mine" in start_deck(repo, monkeypatch, theme="mine")
+    assert (repo / "themes" / "mine" / "theme.yml").exists()
+    assert workbranch.work_deck("talk", None) == ["on branch deck/talk"]
+    assert sh(repo, "push").returncode == 0  # a plain push goes to the private remote
+
+    assert workbranch.backup() == ("archive", ["deck/talk", "main", "theme/mine"])
+    assert sh(repo, "ls-remote", "--heads", "archive").stdout.count("refs/heads/") == 3
+    assert sh(repo, "ls-remote", "--heads", "github").stdout.count("refs/heads/") == 1
+    assert sh(repo, "push", "github", "theme/mine", ok=False).returncode
+    assert sh(repo, "push", "github", "theme/mine:refs/heads/x", ok=False).returncode
+
+
+def test_a_loose_theme_is_never_overwritten(repo, monkeypatch):
+    use(repo, monkeypatch)
+    workbranch.work_theme("mine", lambda n: write(repo, f"themes/{n}/theme.yml", "branch\n"))
+    sh(repo, "switch", "-q", "main")
+    write(repo, "themes/mine/theme.yml", "loose\n")
+    with pytest.raises(workbranch.WorkError, match="themes/mine exists here"):
+        start_deck(repo, monkeypatch, theme="mine")
+    assert (repo / "themes" / "mine" / "theme.yml").read_text() == "loose\n"
+
+
+def test_backup_needs_a_private_remote_and_a_renamed_one_is_not_private(repo, monkeypatch):
+    start_deck(repo, monkeypatch)
+    public = sh(repo, "remote", "get-url", "github").stdout.strip()
+    sh(repo, "remote", "set-url", "archive", public)  # the marked name now points to GitHub
+    with pytest.raises(workbranch.WorkError, match="no private remote"):
+        workbranch.backup()
+    assert sh(repo, "push", "archive", "deck/talk", ok=False).returncode
 
 
 def test_merging_a_deck_branch_into_main_cannot_be_pushed(repo, monkeypatch):
@@ -182,21 +230,19 @@ def test_work_keeps_an_existing_deck_and_never_overwrites(repo, monkeypatch):
     sh(repo, "switch", "-q", "main")
     write(repo, "decks/talk/talk.md", "a second, loose copy\n")
     with pytest.raises(workbranch.WorkError, match="move the folder away"):
-        workbranch.work("talk", None)
+        workbranch.work_deck("talk", None)
     assert (repo / "decks" / "talk" / "talk.md").read_text() == "a second, loose copy\n"
     with pytest.raises(workbranch.WorkError, match="sample deck"):
-        workbranch.work("sample", None)
+        workbranch.work_deck("sample", None)
 
 
 def test_worktree_shares_terms_hooks_and_private_themes(repo, monkeypatch, tmp_path):
     write(repo, "themes/mine/theme.yml")
     wt = tmp_path / "wt"
     sh(repo, "worktree", "add", "-q", "--detach", str(wt), "main")
-    for attr, value in (("REPO_ROOT", wt), ("DECKS", wt / "decks"), ("THEMES", wt / "themes")):
-        monkeypatch.setattr(workbranch, attr, value)
     (wt / "themes").mkdir(exist_ok=True)
-    done = workbranch.work("talk", lambda n: write(wt, f"decks/{n}/{n}.md"))
-    assert "linked themes: mine" in done and (wt / "themes" / "mine" / "theme.yml").exists()
+    done = start_deck(wt, monkeypatch, theme="mine")
+    assert "linked theme mine (it has no branch)" in done and (wt / "themes" / "mine" / "theme.yml").exists()
     assert sh(wt, "status", "-s").stdout == ""
     write(wt, "src/a.py", "a = 'secretlab'\n")
     assert sh(wt, "commit", "-qam", "x", ok=False).returncode

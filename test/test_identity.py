@@ -20,10 +20,10 @@ def visible() -> list[str]:
     return sorted(f for f in out.split("\0") if f and (REPO_ROOT / f).is_file())
 
 
-def test_private_files_are_invisible_to_git_except_on_a_deck_branch():
+def test_private_files_are_invisible_to_git_except_on_their_branches():
     files = visible()
-    if el.current_branch(REPO_ROOT).startswith(el.DECK_BRANCH):
-        pytest.skip("a deck branch versions its deck")
+    if el.current_branch(REPO_ROOT).startswith(el.LOCAL_BRANCHES):
+        pytest.skip("deck and theme branches version private files")
     assert [f for f in files if not el.is_public(f)] == []
 
 

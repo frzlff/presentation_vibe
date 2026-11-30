@@ -24,8 +24,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   **nightly**.
 - `test_identity`: searches every publishable file for the terms in `forbidden_terms.txt`.
 - MIT license.
-- Presentations on local branches (`docs/WORKFLOW.md`): `presentation_vibe work <deck>` versions a
-  deck on `deck/<name>`, `hooks` installs git hooks that keep framework and private files in
+- Presentations on private branches (`docs/WORKFLOW.md`): `presentation_vibe work <deck>` versions a
+  deck on `deck/<name>`, `work --theme` a theme on `theme/<name>` (merged into the decks that use it),
+  `backup` pushes them to a remote marked as private, `hooks` installs git hooks that keep framework and private files in
   separate commits and refuse to push private ones to a public remote, `eligible` lists which
   commits may be published. `./vibe` runs the framework of the folder it is in (worktrees).
 

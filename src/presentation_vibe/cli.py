@@ -252,16 +252,29 @@ def new(name: str, title: str | None) -> None:
 
 @main.command()
 @click.argument("name")
-def work(name: str) -> None:
-    """Put a deck on its own local branch deck/<name> (or switch to it), where it is versioned."""
-    from .workbranch import WorkError
-    from .workbranch import work as do_work
+@click.option("--theme", "is_theme", is_flag=True, help="NAME is a theme: branch theme/NAME.")
+def work(name: str, is_theme: bool) -> None:
+    """Put a deck on its own branch deck/<name> (or switch to it), where it is versioned."""
+    from .workbranch import WorkError, work_deck, work_theme
 
     try:
-        for line in do_work(name, _create_deck):
+        for line in work_theme(name, _create_theme) if is_theme else work_deck(name, _create_deck):
             click.echo(line)
     except (WorkError, RuntimeError) as e:
         raise click.ClickException(str(e)) from None
+
+
+@main.command()
+def backup() -> None:
+    """Push main and all deck and theme branches to your private remote."""
+    from .workbranch import WorkError
+    from .workbranch import backup as do_backup
+
+    try:
+        remote, branches = do_backup()
+    except (WorkError, RuntimeError) as e:
+        raise click.ClickException(str(e)) from None
+    click.echo(f"on {remote}: " + ", ".join(branches))
 
 
 @main.command()
@@ -304,6 +317,13 @@ def hooks() -> None:
             click.echo(f"installed {p}")
     except (FileExistsError, RuntimeError) as e:
         raise click.ClickException(str(e)) from None
+
+
+def _create_theme(name: str) -> None:
+    from .paths import PUBLIC_THEME, THEMES
+
+    shutil.copytree(THEMES / PUBLIC_THEME, THEMES / name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
 
 
 def _create_deck(name: str, title: str | None = None) -> None:

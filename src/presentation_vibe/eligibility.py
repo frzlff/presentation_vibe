@@ -7,7 +7,8 @@ a term in ``forbidden_terms.txt``.
 
 The same checks run as git hooks (``presentation_vibe hooks`` installs them):
 
-* pre-commit: no commit mixes framework and private files; private files only on ``deck/...``;
+* pre-commit: no commit mixes framework and private files; private files only on
+  ``deck/...`` and ``theme/...``;
 * commit-msg: a framework commit's message names nothing private;
 * pre-push:   only eligible commits reach a remote that is not marked private.
 
@@ -30,8 +31,10 @@ PUBLIC = (
     "decks/README.md", "decks/sample/", "themes/README.md", "themes/default/",
 )
 DECK_BRANCH = "deck/"
+THEME_BRANCH = "theme/"
+LOCAL_BRANCHES = (DECK_BRANCH, THEME_BRANCH)  # may hold private files, never go public
 TERMS_FILE = "forbidden_terms.txt"
-PRIVATE_REMOTE = "presentation-vibe.privateRemote"  # git config key: remote name or URL
+PRIVATE_REMOTE = "presentation-vibe.privateRemote"  # git config key: URL of a private remote
 HOOKS = ("pre-commit", "commit-msg", "pre-push")
 HOOK_MARK = "presentation_vibe eligibility hook"
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"  # known to every git repository
@@ -154,9 +157,10 @@ def check_staged(cwd: Path | None = None) -> list[str]:
         return ["this commit mixes framework files and private files; commit them separately.",
                 "private: " + ", ".join(private[:5]) + (" ..." if len(private) > 5 else ""),
                 "keep only the framework files: git restore --staged " + " ".join(private[:5])]
-    if private and not branch.startswith(DECK_BRANCH):
+    if private and not branch.startswith(LOCAL_BRANCHES):
         return [f"private files on branch '{branch or 'detached HEAD'}': " + ", ".join(private[:5]),
-                "a presentation lives on its own branch: presentation_vibe work <deck>"]
+                "a deck or theme lives on its own branch: presentation_vibe work <deck>, "
+                "presentation_vibe work --theme <theme>"]
     if private:
         return []
     terms = load_terms(cwd)
@@ -170,7 +174,7 @@ def check_message(message: str, cwd: Path | None = None) -> list[str]:
     paths = _paths(git("diff", "--cached", "--name-only", "-z", "--no-renames", cwd=cwd))
     if kind_of(paths) != "framework":
         return []
-    if current_branch(cwd).startswith(DECK_BRANCH) and git(
+    if current_branch(cwd).startswith(LOCAL_BRANCHES) and git(
             "rev-parse", "--verify", "-q", "MERGE_HEAD", cwd=cwd, check=False).strip():
         return []  # "Merge branch 'main' into deck/<name>": merges of a deck branch stay there
     text = "\n".join(x for x in message.splitlines() if not x.startswith("#"))
@@ -178,14 +182,19 @@ def check_message(message: str, cwd: Path | None = None) -> list[str]:
     return ["the message of a framework commit names something private:", *hits] if hits else []
 
 
-def is_private_remote(name: str, url: str, cwd: Path | None = None) -> bool:
-    marked = git("config", "--get-all", PRIVATE_REMOTE, cwd=cwd, check=False).split()
-    return name in marked or url in marked
+def is_private_remote(url: str, cwd: Path | None = None) -> bool:
+    """By URL, not by name: a name can be pointed elsewhere."""
+    return url in git("config", "--get-all", PRIVATE_REMOTE, cwd=cwd, check=False).splitlines()
+
+
+def private_remotes(cwd: Path | None = None) -> list[str]:
+    return [r for r in git("remote", cwd=cwd).split()
+            if is_private_remote(git("remote", "get-url", "--push", r, cwd=cwd).strip(), cwd)]
 
 
 def check_push(name: str, url: str, refs: list[str], cwd: Path | None = None) -> list[str]:
     """pre-push: problems of the refs about to be pushed (the lines git gives the hook)."""
-    if is_private_remote(name, url, cwd):
+    if is_private_remote(url, cwd):
         return []
     terms = load_terms(cwd)
     problems = []
@@ -194,8 +203,8 @@ def check_push(name: str, url: str, refs: list[str], cwd: Path | None = None) ->
         if ZERO.match(sha):  # a branch is deleted
             continue
         for ref in (local_ref, remote_ref):
-            if ref.removeprefix("refs/heads/").startswith(DECK_BRANCH):
-                problems.append(f"{ref}: presentation branches stay local")
+            if ref.removeprefix("refs/heads/").startswith(LOCAL_BRANCHES):
+                problems.append(f"{ref}: deck and theme branches are private")
         problems += term_hits(remote_ref, "branch name", terms)
         if git("cat-file", "-t", sha, cwd=cwd).strip() == "tag":
             problems += term_hits(git("cat-file", "tag", sha, cwd=cwd), remote_ref, terms)
@@ -213,7 +222,7 @@ def check_push(name: str, url: str, refs: list[str], cwd: Path | None = None) ->
         if len(problems) > 20:
             head.append(f"... and {len(problems) - 20} more")
         return head + ["if this remote is private: "
-                       f"git config --add {PRIVATE_REMOTE} {name}"]
+                       f"git config --add {PRIVATE_REMOTE} {url}"]
     if terms is None:
         print(f"note: no {TERMS_FILE}, only paths were checked", file=sys.stderr)
     return []

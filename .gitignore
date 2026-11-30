@@ -1,14 +1,16 @@
 # decks and themes are private; only the sample deck and the default theme are published
-# (decks/*/* and not the folder itself: a deck's own .gitignore makes it visible on its local
-# branch deck/<name>, see docs/WORKFLOW.md)
+# (decks/*/* and not the folder itself: a deck's own .gitignore makes it visible on its branch
+# deck/<name>, themes alike, see docs/WORKFLOW.md)
 decks/*
 !decks/*/
 decks/*/*
 !decks/README.md
 !decks/sample/*
 themes/*
+!themes/*/
+themes/*/*
 !themes/README.md
-!themes/default/
+!themes/default/*
 # your own list for test_identity: what must never be published
 forbidden_terms.txt
 

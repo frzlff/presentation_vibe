@@ -160,13 +160,15 @@ Presentations are private, the framework is public; branches keep them apart.
 
 ```bash
 presentation_vibe hooks            # once per clone: git checks the rules below
-presentation_vibe work mytalk      # local branch deck/mytalk, where the talk is versioned
+presentation_vibe work mytalk      # branch deck/mytalk, where the talk is versioned
+presentation_vibe backup           # copy all talks and themes to your private server, if you have one
 presentation_vibe eligible         # which commits of this branch may go to GitHub
 ```
 
-- `main` is the framework, as on GitHub. A talk lives on its local branch `deck/<name>`.
+- `main` is the framework, as on GitHub. A talk lives on its branch `deck/<name>`,
+  a private theme on `theme/<name>`; they never go to GitHub.
 - A commit is either framework or private. Framework commits made during a talk are copied to
-  `main` with `git cherry-pick` and can be contributed; the talk stays on your machine.
+  `main` with `git cherry-pick` and can be contributed.
 - A commit or push that would publish something private is refused.
 
 The whole concept, with an example: [docs/WORKFLOW.md](docs/WORKFLOW.md).
@@ -303,6 +305,7 @@ Only one build of a deck runs at a time; a second one waits for the first.
 <!-- generated:cli -->
 | command | what it does | options |
 |---|---|---|
+| `presentation_vibe backup` | Push main and all deck and theme branches to your private remote. |  |
 | `presentation_vibe build DECK` | Check, then render every changed slide into target/<deck>/. | `-q` `--draft` `-j` `--force` |
 | `presentation_vibe check DECK` | Validate a deck and report every problem with its line and slide. | `--fast` `--draft` |
 | `presentation_vibe derive DECK FILES` | (Re-)make derived assets from data/ (all, or the given derived/ files). |  |
@@ -319,7 +322,7 @@ Only one build of a deck runs at a time; a second one waits for the first.
 | `presentation_vibe preview DECK` | Save the last frame of every click as PNG (+ sheet.png) from the last build. | `-s` |
 | `presentation_vibe stamp DECK ANIM_ID` | Record an animation's current description + hash in its spec.yml. |  |
 | `presentation_vibe status DECK` | List described animations: up-to-date, stale, missing or broken. | `--json` |
-| `presentation_vibe work NAME` | Put a deck on its own local branch deck/<name> (or switch to it), where it is versioned. |  |
+| `presentation_vibe work NAME` | Put a deck on its own branch deck/<name> (or switch to it), where it is versioned. | `--theme` |
 
 `vibe` is a short alias for `presentation_vibe`. DECK is a deck name (`sample`) or a path.
 <!-- /generated:cli -->
