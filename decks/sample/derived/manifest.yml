@@ -1,0 +1,40 @@
+# Derived assets of this deck. Edit recipe/inputs/params; `presentation_vibe derive` writes the hashes.
+chirp.npy:
+  recipe: chirp
+  params:
+    f0: 1
+    f1: 6
+    duration: 2
+    sample_rate: 400
+rir.npy:
+  recipe: room_impulse
+  params:
+    rt60: 0.35
+    duration: 0.4
+    sample_rate: 8000
+voice.npy:
+  recipe: synthetic_voice
+  params:
+    f0: 220
+    duration: 0.6
+    sample_rate: 8000
+voice.wav:
+  recipe: to_wav
+  inputs:
+    signal: derived/voice.npy
+  input_sha256:
+    signal: 74a363434e6dd1547a37a94cdd7e3c9351794b29b7d33f7ac4abff9a14e4871d
+wet.npy:
+  recipe: convolve
+  inputs:
+    signal: derived/voice.npy
+    impulse: derived/rir.npy
+  input_sha256:
+    signal: 74a363434e6dd1547a37a94cdd7e3c9351794b29b7d33f7ac4abff9a14e4871d
+    impulse: 29201fec12535d5c08782dfc59fdf05706d61caaf21347a25c40e17f9f6bce5b
+wet.wav:
+  recipe: to_wav
+  inputs:
+    signal: derived/wet.npy
+  input_sha256:
+    signal: 00762bf62f42e2b3d85238ea2e9695626c01a3b45e7fef043f1577f4017544fe

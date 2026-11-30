@@ -1,0 +1,35 @@
+id: conv-rect
+description: "Show (f * g)(t) = ∫ f(τ) g(t − τ) dτ near the top, f in the accent colour and g in the second\
+  \ accent. Below it a\nτ axis with the rectangle f(τ) = rect(τ), and under that an empty axis for (f\
+  \ * g)(t).\n1. Circle g(t − τ) with the caption \"flipped and shifted\". A second rectangle of the\n\
+  \   same width appears as g(t − τ) at the far left, t = −2.\n2. Slide g to the right until it covers\
+  \ f (t = 0). The overlap f(τ) g(t − τ) is shaded;\n   its area is traced as the output below, which\
+  \ rises linearly to 1.\n3. Keep sliding until g has left f (t = 2): the output falls back to zero.\n\
+  4. Write rect * rect = Λ next to the result: two boxes make a triangle twice as wide."
+description_sha256: de8a42d04d04fc3bfb78bace4bc710f7837e6d46c354f34fd0ca106f21fed5e1
+interpretation:
+- (f * g)(t) = ∫ f(τ) g(t−τ) dτ is written near the top, f(τ) in the accent colour and g(t−τ) in the second
+  accent; below it a τ axis with the accent box f(τ) = rect(τ) (ticks ±½), under that an empty t axis
+  for (f * g)(t) (ticks ±1)
+- g(t−τ) in the equation is circled in the second accent, caption FLIPPED AND SHIFTED; its box g(t−τ)
+  appears at τ = −2 with its label riding on top
+- the caption is dismissed; g slides right at constant speed to t = 0; the overlap f(τ)g(t−τ) is shaded,
+  a dashed guide drops from τ = t to a dot on the output, which traces a ramp from 0 to 1
+- g keeps sliding to t = 2; the output ramps back to 0, completing the triangle
+- rect * rect = Λ is written to the right of the triangle, caption TWICE AS WIDE
+decisions:
+- question: Equal or different box widths?
+  answer: 'Equal (default, the description says "same width"): the textbook triangle. Different widths
+    would give a trapezoid; pass another g to SlidingConvolution.'
+- question: How to show the flip, since a rect is symmetric?
+  answer: By the caption FLIPPED AND SHIFTED on g(t−τ); a visible mirror step would show nothing.
+- question: Colours of overlap and output?
+  answer: Both in the text colour, so the shaded area and the traced value read as one thing; f and g
+    as in the description.
+library:
+- library.convolution.SlidingConvolution
+- library.equation.explain_term
+- library.equation.dismiss
+notes: The sliding mechanics live in library.convolution.SlidingConvolution (one ValueTracker t); a later
+  convolution widget can reuse it with other f and g. Both axes share the τ range (−3, 3), so the guide
+  is vertical.

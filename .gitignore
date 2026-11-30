@@ -1,0 +1,25 @@
+# decks and themes are private; only the sample deck and the default theme are published
+decks/*
+!decks/README.md
+!decks/sample/
+themes/*
+!themes/README.md
+!themes/default/
+# your own list for test_identity: what must never be published
+forbidden_terms.txt
+
+# raw inputs and output
+data/*
+!data/.gitkeep
+target/*
+!target/.gitkeep
+background/
+
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+node_modules/
+*.vsix
+.claude/worktrees/

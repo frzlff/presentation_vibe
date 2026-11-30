@@ -1,0 +1,21 @@
+# The theme that ships with presentation_vibe. Copy this folder to make your own: docs/THEMES.md
+format: 1
+summary: A dark field, one mint accent, off-white text, labels like on an instrument.
+
+# colours
+background: "#0D1014"
+text: "#ECEFF1"
+muted: "#858D96"
+accent: "#35D0A0"
+accent_alt: "#B18CFF"
+grid: "#343A42"
+
+# fonts (files in fonts/)
+font_title: Space Grotesk
+font_body: Inter
+font_label: JetBrains Mono
+font_code: JetBrains Mono
+
+# logo and organisation
+logo: logo.svg
+wordmark: ""

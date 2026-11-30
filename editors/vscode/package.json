@@ -1,0 +1,50 @@
+{
+  "name": "presentation-vibe",
+  "displayName": "presentation_vibe decks",
+  "description": "Diagnostics, completion, hover and highlighting for presentation_vibe Markdown decks.",
+  "version": "0.2.0",
+  "publisher": "presentation-vibe",
+  "license": "MIT",
+  "private": true,
+  "engines": { "vscode": "^1.82.0" },
+  "categories": ["Programming Languages", "Linters"],
+  "activationEvents": ["onLanguage:markdown"],
+  "main": "./extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "presentation_vibe",
+      "properties": {
+        "presentationVibe.serverCommand": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["conda", "run", "--no-capture-output", "-n", "presentation_vibe", "presentation_vibe", "lsp"],
+          "description": "Command that starts the language server on stdio."
+        },
+        "presentationVibe.deckGlob": {
+          "type": "string",
+          "default": "**/decks/**/*.md",
+          "description": "Markdown files treated as decks."
+        }
+      }
+    },
+    "semanticTokenScopes": [
+      {
+        "language": "markdown",
+        "scopes": {
+          "property": ["entity.other.attribute-name"],
+          "enumMember": ["constant.language"],
+          "keyword": ["keyword.control"],
+          "macro": ["keyword.operator"],
+          "comment": ["comment.line"],
+          "string": ["string.quoted"]
+        }
+      }
+    ],
+    "configurationDefaults": {
+      "[markdown]": { "editor.semanticHighlighting.enabled": true }
+    }
+  },
+  "dependencies": {
+    "vscode-languageclient": "9.0.1"
+  }
+}

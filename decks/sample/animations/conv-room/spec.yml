@@ -1,0 +1,30 @@
+id: conv-room
+description: "Show the equation x(t) * r(t) = s(t) near the top.\n1. Circle x(t) in the accent colour\
+  \ with the caption \"dry voice\". Below the equation, draw the\n   waveform of derived/voice.npy and\
+  \ play derived/voice.wav.\n2. Circle r(t) with the caption \"room impulse response\". Replace the voice\
+  \ by\n   derived/rir.npy drawn as stems: the direct sound, then the reflections.\n3. Circle s(t) with\
+  \ the caption \"what we hear\". Replace the stems by the waveform of\n   derived/wet.npy and play derived/wet.wav."
+description_sha256: dbc6acd87fcdc0b83b3af9f6b90d66148ee9d0533bbe62083e3d3b81a3f24297
+interpretation:
+- x(t) * r(t) = s(t) is written near the top of the figure
+- x(t) turns to the accent colour, is circled, caption DRY VOICE; the voice waveform is drawn below while
+  derived/voice.wav plays
+- the x(t) mark is dismissed; r(t) is circled, caption ROOM IMPULSE RESPONSE; the voice fades and the
+  impulse response appears as stems (direct sound first, then reflections)
+- the r(t) mark is dismissed; s(t) is circled, caption WHAT WE HEAR; the stems fade and the reverberant
+  waveform is drawn while derived/wet.wav plays
+decisions:
+- question: Should earlier marks stay when the next term is explained?
+  answer: 'No (default): one term in focus at a time, the previous mark and caption are dismissed.'
+- question: Abstract room shapes or a photo for r(t)?
+  answer: 'Neither: the description asks for the impulse response as stems, which shows the room acoustically.'
+- question: Same time scale for x(t), r(t) and s(t)?
+  answer: 'Yes (chosen after reviewing the first render): all three start at the same x and their widths
+    are proportional to their durations, so s(t) is visibly longer than x(t) by the length of r(t).'
+library:
+- library.equation.explain_term
+- library.equation.dismiss
+- library.signals.waveform
+- library.signals.stems
+notes: stems() bins long responses to 160 peaks; the waveform is the full signal, so it reads as an envelope.
+  r(t) stems stand on the waveforms' baseline.

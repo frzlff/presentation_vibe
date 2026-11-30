@@ -1,0 +1,36 @@
+name: presentation_vibe
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  # rendering
+  - manim=0.20.1        # manim-slides 5.7.0 breaks on 0.22 (config.write_to_movie removed)
+  - ffmpeg
+  - pillow<12          # manim 0.20 calls Image.fromarray(float, mode="RGBA"), rejected by Pillow >= 12
+  - pyside6            # Qt binding for the manim-slides player
+  - qt6-multimedia     # the player's video/audio (libQt6Multimedia); pyside6 does not pull it in
+  # parsing / model
+  - markdown-it-py
+  - mdit-py-plugins
+  - pydantic>=2
+  - pyyaml
+  - click
+  - rich                 # build progress bar (also a manim dependency)
+  # language server
+  - pygls>=2
+  - lsprotocol
+  # science helpers used by widgets / library / recipes
+  - numpy
+  - scipy
+  # VS Code extension packaging
+  - nodejs
+  - pytest
+  - ruff                 # lint: `ruff check src test`
+  - pip:
+      - manim-slides==5.7.0
+      - python-pptx          # pptx export (slides_pptx); also a manim-slides dependency
+      - lxml                 # pptx timing XML; also a python-pptx dependency
+      - -e .
+# NOT in conda (see `presentation_vibe doctor`): system TeX Live with dvisvgm.
+# conda-forge texlive-core lacks amsmath/standalone/dvisvgm and its tlmgr is broken.
