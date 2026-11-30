@@ -23,6 +23,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   HTML leaves the speaker notes out by default (they were published before). HTML is flagged
   **nightly**.
 - `test_identity`: searches every publishable file for the terms in `forbidden_terms.txt`.
+- `presentation_vibe talks` lists the talks (open, put away, unversioned, on the server) with unsaved
+  files, running builds and backup state; project skill `/talks` lets you choose one and switches
+  there. `work` refuses to switch during a build or with uncommitted deck or theme files.
 - MIT license.
 - Presentations on private branches (`docs/WORKFLOW.md`): `presentation_vibe work <deck>` versions a
   deck on `deck/<name>`, `work --theme` a theme on `theme/<name>` (merged into the decks that use it),

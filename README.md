@@ -54,7 +54,7 @@ missing package), update it: `mamba env update -y -n presentation_vibe -f enviro
 | [`docs/`](docs/) | the reference: deck language, themes, vocabulary, errors | yes |
 | `src/presentation_vibe/` | the framework | yes |
 | `editors/` | VS Code extension, Neovim and Vim configs | yes |
-| `.claude/skills/animate/` | the skill that turns described animations into code | yes |
+| `.claude/skills/` | Claude skills: `/animate` turns described animations into code, `/talks` lists your talks and switches to one | yes |
 | `test/` | tests | yes |
 | `vibe` | runs the framework of this folder (for worktrees) | yes |
 
@@ -162,6 +162,7 @@ Presentations are private, the framework is public; branches keep them apart.
 presentation_vibe hooks            # once per clone: git checks the rules below
 presentation_vibe work mytalk      # branch deck/mytalk, where the talk is versioned
 presentation_vibe backup           # copy all talks and themes to your private server, if you have one
+presentation_vibe talks            # which talks you have and where they are open
 presentation_vibe eligible         # which commits of this branch may go to GitHub
 ```
 
@@ -322,6 +323,7 @@ Only one build of a deck runs at a time; a second one waits for the first.
 | `presentation_vibe preview DECK` | Save the last frame of every click as PNG (+ sheet.png) from the last build. | `-s` |
 | `presentation_vibe stamp DECK ANIM_ID` | Record an animation's current description + hash in its spec.yml. |  |
 | `presentation_vibe status DECK` | List described animations: up-to-date, stale, missing or broken. | `--json` |
+| `presentation_vibe talks` | List your talks: where each is open, unsaved changes, last commit, backup. | `--json` |
 | `presentation_vibe work NAME` | Put a deck on its own branch deck/<name> (or switch to it), where it is versioned. | `--theme` |
 
 `vibe` is a short alias for `presentation_vibe`. DECK is a deck name (`sample`) or a path.

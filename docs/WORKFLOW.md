@@ -41,9 +41,13 @@ git add decks/mytalk && git commit -m "Outline"
 
 git merge main                             # get framework updates, whenever you like
 presentation_vibe backup                   # copy all talks and themes to the private server
+presentation_vibe talks                    # which talks there are, where they are open
 git switch main                            # put the talk away; it is safe in its branch
 presentation_vibe work mytalk              # and back
 ```
+
+In Claude Code, `/talks` lists the talks, asks which one to continue and switches there. `work` does
+not switch while a build is running in the folder or deck files are not committed.
 
 ## A private theme
 

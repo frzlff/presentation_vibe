@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from presentation_vibe import eligibility as el
-from presentation_vibe import workbranch
+from presentation_vibe import talks, workbranch
 from presentation_vibe.paths import REPO_ROOT
 
 
@@ -298,3 +298,42 @@ def test_foreign_hooks_are_not_overwritten(repo):
     with pytest.raises(FileExistsError):
         el.install_hooks(repo)
     assert "mine" in p.read_text()
+
+
+def test_talks_lists_branches_folders_and_the_server(repo, monkeypatch, tmp_path):
+    start_deck(repo, monkeypatch)
+    [t] = talks.talks(repo)
+    assert (t.name, t.title, t.kind, t.here, t.unsaved) == ("talk", "secretlab talk", "branch", True, 0)
+    assert t.not_backed_up == 1
+    workbranch.backup()
+    write(repo, "decks/talk/images/new.svg")
+    assert talks.talks(repo)[0].unsaved == 1 and talks.talks(repo)[0].not_backed_up == 0
+    with pytest.raises(workbranch.WorkError, match="uncommitted changes: decks/talk/images"):
+        workbranch.work_deck("other", lambda n: write(repo, f"decks/{n}/{n}.md", deck_md()))
+    (repo / "decks" / "talk" / "images" / "new.svg").unlink()
+    sh(repo, "switch", "-q", "main")
+    write(repo, "decks/loose/loose.md", deck_md())
+    write(repo, "decks/sample/sample.md", deck_md())  # public, not a talk
+    assert [(t.name, t.kind, t.checkout) for t in talks.talks(repo)] == [
+        ("talk", "branch", None), ("loose", "folder", str(repo))]
+
+    sh(repo, "worktree", "add", "-q", str(tmp_path / "wt"), "deck/talk")
+    t = talks.talks(repo)[0]
+    assert t.checkout == str(tmp_path / "wt") and not t.here
+    sh(repo, "worktree", "remove", str(tmp_path / "wt"))
+    sh(repo, "branch", "-qD", "deck/talk")
+    assert ("talk", "server") in [(t.name, t.kind) for t in talks.talks(repo)]
+
+
+def test_no_switch_while_a_build_is_running(repo, monkeypatch):
+    fcntl = pytest.importorskip("fcntl")
+    start_deck(repo, monkeypatch)
+    sh(repo, "switch", "-q", "main")
+    write(repo, "target/talk/.build.lock")
+    assert talks.building(repo) == []
+    with open(repo / "target" / "talk" / ".build.lock", "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        assert talks.building(repo) == ["talk"]
+        with pytest.raises(workbranch.WorkError, match="a build of talk is running"):
+            workbranch.work_deck("talk", None)
+    assert workbranch.work_deck("talk", None) == ["on branch deck/talk"]

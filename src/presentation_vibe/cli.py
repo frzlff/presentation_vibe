@@ -265,6 +265,32 @@ def work(name: str, is_theme: bool) -> None:
 
 
 @main.command()
+@click.option("--json", "as_json", is_flag=True, help="Machine-readable (used by /talks).")
+def talks(as_json: bool) -> None:
+    """List your talks: where each is open, unsaved changes, last commit, backup."""
+    from .talks import talks as find
+
+    try:
+        found = find()
+    except RuntimeError as e:
+        raise click.ClickException(str(e)) from None
+    if as_json:
+        click.echo(json.dumps([t.as_dict() for t in found], indent=2))
+        return
+    if not found:
+        click.echo("no talks yet: presentation_vibe work <name>")
+    for t in found:
+        state = {"branch": "open here" if t.here else f"open in {t.checkout}" if t.checkout
+                 else "put away", "folder": f"folder without a branch in {t.checkout}",
+                 "server": f"only on the server ({t.branch})"}[t.kind]
+        notes = [f"{t.unsaved} unsaved files"] * bool(t.unsaved) + \
+            [f"building {', '.join(t.building or [])}"] * bool(t.building) + \
+            [f"{t.not_backed_up} commits not backed up"] * bool(t.not_backed_up)
+        click.echo(f"{t.name:20} \"{t.title}\"  {t.last_commit or ''}  {state}"
+                   + "".join(f" · {n}" for n in notes))
+
+
+@main.command()
 def backup() -> None:
     """Push main and all deck and theme branches to your private remote."""
     from .workbranch import WorkError

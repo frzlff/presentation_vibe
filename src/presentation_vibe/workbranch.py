@@ -19,6 +19,7 @@ from .eligibility import (
     private_remotes,
 )
 from .paths import DECKS, PUBLIC_DECK, PUBLIC_THEME, REPO_ROOT, THEMES
+from .talks import building, unsaved
 
 #: decks/* and themes/* are ignored; this file inside a folder lets git see it on its branch
 MARKER = "# Versioned on its own local branch (docs/WORKFLOW.md); never on main.\n!*\n__pycache__/\n"
@@ -52,8 +53,19 @@ def _refuse_loose(folder: Path, branch: str) -> None:
                         "first (git would overwrite it)")
 
 
+def _refuse_busy() -> None:
+    """Switching would change files under a running build, or leave unsaved deck files behind."""
+    if busy := building(REPO_ROOT):
+        raise WorkError(f"a build of {', '.join(busy)} is running here; wait until it is done")
+    if changed := unsaved(REPO_ROOT, "decks", "themes"):
+        raise WorkError("there are uncommitted changes: " + ", ".join(changed[:5])
+                        + (" ..." if len(changed) > 5 else "") + "; commit them first")
+
+
 def _open(folder: Path, branch: str, create) -> list[str]:
     """Switch to ``branch``; the first time, create it from here and commit ``folder`` on it."""
+    if current_branch(REPO_ROOT) != branch:
+        _refuse_busy()
     if _has_branch(branch):
         if current_branch(REPO_ROOT) != branch:
             tracked = git("ls-tree", "-d", "--name-only", branch, "decks/", "themes/", cwd=REPO_ROOT)
