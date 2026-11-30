@@ -12,6 +12,10 @@ MARKER = ("# This deck is versioned on its local branch deck/<name>; never on ma
           "!*\n__pycache__/\n")
 
 
+#: push target of deck branches: no such remote, so a plain `git push` fails even without hooks
+NO_REMOTE = "local-only"
+
+
 class WorkError(Exception):
     """The branch cannot be created or switched to."""
 
@@ -61,6 +65,7 @@ def work(name: str, create_deck) -> list[str]:
         git("add", rel, cwd=root)
         git("commit", "-m", f"Deck {name}", "--", rel, cwd=root)
         done.append(f"committed {rel}/ (local only)")
+    git("config", f"branch.{branch}.pushRemote", NO_REMOTE, cwd=root)
     if linked := link_themes(root):
         done.append("linked themes: " + ", ".join(linked))
     return done

@@ -72,6 +72,8 @@ Larger work on the framework starts on `main` in a branch of its own (any name b
   per line, for example names, your institution, house colours. Without it only paths are checked.
 - **Every remote counts as public** until you say otherwise. A private server for your talks:
   `git config --add presentation-vibe.privateRemote <remote name>`.
+- A `deck/...` branch has the push target `local-only`, which does not exist: a plain `git push`
+  fails there even without the hooks.
 - Deleting a private file later does not help: the push looks at every commit.
 - Not checked: what pictures, sounds and fonts show, and author names and addresses. Hooks can be
   skipped (`--no-verify`) and are not part of a clone. Look at what you push.

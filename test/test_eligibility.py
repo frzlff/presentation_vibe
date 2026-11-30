@@ -142,6 +142,15 @@ def test_push_refuses_decks_also_under_another_name_or_past_the_hooks(repo, monk
     assert sh(repo, "ls-remote", "github").stdout.count("refs/heads") == 1
 
 
+def test_a_plain_push_of_a_deck_branch_fails_even_without_hooks(repo, monkeypatch):
+    start_deck(repo, monkeypatch)
+    sh(repo, "config", "push.default", "current")
+    sh(repo, "config", "remote.pushDefault", "github")
+    r = sh(repo, "push", "--no-verify", ok=False)
+    assert r.returncode and workbranch.NO_REMOTE in r.stderr
+    assert "deck" not in sh(repo, "ls-remote", "github").stdout
+
+
 def test_merging_a_deck_branch_into_main_cannot_be_pushed(repo, monkeypatch):
     start_deck(repo, monkeypatch)
     sh(repo, "switch", "-q", "main")
