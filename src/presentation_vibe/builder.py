@@ -37,6 +37,7 @@ from . import (
     manim_setup,  # noqa: F401  (before any manim object is created)
 )
 from .canvas import Canvas
+from .codehash import code_hash
 from .diagnostics import DeckError, Diagnostic, Diagnostics
 from .elements import BuildCtx, picture, place_slide
 from .layouts.base import FRAME_H, FRAME_W
@@ -57,15 +58,6 @@ def _file_hash(path: Path) -> str:
         return "".join(_file_hash(p) for p in sorted(path.rglob("*")) if p.is_file()
                        and "__pycache__" not in p.parts)
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else "missing"
-
-
-def package_hash() -> str:
-    """Hash of the renderer's own code: code changes re-render."""
-    h = hashlib.sha256()
-    for p in sorted(PACKAGE_DIR.rglob("*.py")):
-        if "lsp" not in p.relative_to(PACKAGE_DIR).parts:
-            h.update(p.read_bytes())
-    return h.hexdigest()
 
 
 def referenced_files(deck: Deck, item) -> list[Path]:
@@ -101,7 +93,7 @@ def item_key(deck: Deck, item, quality: str, draft: bool, pkg: str | None = None
     h.update(item.model_dump_json().encode())  # incl. number: the footer shows "N / total"
     h.update(str(deck.total).encode())
     h.update(deck.meta.model_dump_json().encode())  # theme, LaTeX packages
-    h.update(f"{quality}|{draft}|{pkg or package_hash()}|{theme_hash(deck)}".encode())
+    h.update(f"{quality}|{draft}|{pkg or code_hash()}|{theme_hash(deck)}".encode())
     for f in referenced_files(deck, item):
         h.update(_file_hash(f).encode())
     return h.hexdigest()
@@ -304,7 +296,7 @@ def plan(deck: Deck, quality: str, draft: bool, pkg: str | None = None) -> list[
     ``pkg`` pins the code hash (default: the code as it is now). A build pins it for its
     manim subprocesses, so editing the code during a build cannot rename its scenes.
     """
-    pkg = pkg or package_hash()
+    pkg = pkg or code_hash()
     out = []
     items: list = (([TITLE_KEY] if deck.meta.title_slide else []) + list(deck.items)
                    + ([END_KEY] if deck.meta.end_slide else []))

@@ -30,7 +30,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .builder import END_KEY, TITLE_KEY, describe, package_hash, plan
+from .builder import END_KEY, TITLE_KEY, describe, plan
+from .codehash import code_hash
 from .diagnostics import DeckError, Diagnostic, Diagnostics
 from .model import Deck
 from .paths import deck_target
@@ -163,7 +164,7 @@ def build(deck_path: Path, quality: str = "h", draft: bool = False, jobs: int | 
 def _build(deck: Deck, target: Path, quality: str, draft: bool, jobs: int | None, force: bool,
            progress: PlainProgress) -> BuildResult:
     (target / "slides").mkdir(parents=True, exist_ok=True)
-    pkg = package_hash()  # pinned: code edits during the build must not rename scenes
+    pkg = code_hash()  # pinned: code edits during the build must not rename scenes
     order = plan(deck, quality, draft, pkg)
     names = [n for n, _ in order]
     entry = _entry_file(target, deck, quality, draft, pkg)
