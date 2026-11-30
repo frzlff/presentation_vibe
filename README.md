@@ -3,7 +3,7 @@
 Vibe-coded presentations: write a deck in Markdown, get animated slides rendered with
 [manim](https://www.manim.community/) and presented with
 [manim-slides](https://github.com/jeertmans/manim-slides), or exported to PowerPoint,
-LibreOffice, PDF or a website.
+LibreOffice, PDF or (nightly) a website.
 
 ```markdown
 # Mathematics
@@ -17,7 +17,8 @@ Every solution is a sum of two travelling waves.
 **Contents:** [Quick start](#quick-start) · [Where things are](#where-things-are) ·
 [Use a deck or theme you received](#use-a-deck-or-theme-you-received) ·
 [How to create a deck](#how-to-create-a-deck) · [How to create a theme](#how-to-create-a-theme) ·
-[Present, export, publish](#present-export-publish) · [Concepts](#concepts) ·
+[Present, export, publish](#present-export-publish) ·
+[Your talks and the framework](#your-talks-and-the-framework) · [Concepts](#concepts) ·
 [Editors](#editors) · [Commands](#commands) · [Development](#development) · [Contact](#contact)
 
 ## Quick start
@@ -55,8 +56,10 @@ missing package), update it: `mamba env update -y -n presentation_vibe -f enviro
 | `editors/` | VS Code extension, Neovim and Vim configs | yes |
 | `.claude/skills/animate/` | the skill that turns described animations into code | yes |
 | `test/` | tests | yes |
+| `vibe` | runs the framework of this folder (for worktrees) | yes |
 
-Your own decks and themes stay on your machine: git ignores them.
+Your own decks and themes stay on your machine: git ignores them, or versions a deck on a
+[local branch](#your-talks-and-the-framework).
 
 ## Use a deck or theme you received
 
@@ -137,17 +140,36 @@ Build once (`presentation_vibe build mytalk -q h`), then:
 | LibreOffice Impress | `export mytalk --to odp` | `mytalk.odp` | yes |
 | PDF | `export mytalk --to pdf` | `mytalk.pdf`, one page per click | no |
 | PDF handout | `export mytalk --to handout` | `mytalk-handout.pdf`, one page per slide | no |
-| a website | `export mytalk --to html` | `mytalk-web/`, open `index.html` | no |
-| one HTML file (e-mail, e-learning) | `export mytalk --to html-single` | `mytalk.html` | no |
+| a website (**nightly**) | `export mytalk --to html` | `mytalk-web/`, open `index.html` | no |
+| one HTML file (**nightly**) | `export mytalk --to html-single` | `mytalk.html` | no |
 | manim-slides elsewhere | `export mytalk --to manim` | `mytalk-manim.zip`, plays without this repository | yes |
 
 `--notes` / `--no-notes` changes whether speaker notes are included.
 
-**Putting a deck online**, for students or to present work: copy the whole folder `mytalk-web/`
-to a web server (GitHub Pages, a course page, any static host). It loads nothing from other
-sites. Arrow keys, taps or the on-screen arrows move through the clicks, and every click has its
-own address (`.../#/12`) to link to. The slides are videos: their text cannot be searched or read
-by a screen reader, so offer the PDF handout or a text next to it.
+> **HTML export is nightly**: usable, but not thought through yet; format and options may change.
+> manim draws pixels, so every click is a video: text cannot be searched, selected or read by a
+> screen reader, and does not adapt to a phone. Offer the PDF handout next to it.
+
+To put a deck online, copy the whole folder `mytalk-web/` to a web server. It loads nothing from
+other sites; arrow keys, taps or the on-screen arrows move through the clicks, and every click has
+its own address (`.../#/12`).
+
+## Your talks and the framework
+
+Presentations are private, the framework is public; branches keep them apart.
+
+```bash
+presentation_vibe hooks            # once per clone: git checks the rules below
+presentation_vibe work mytalk      # local branch deck/mytalk, where the talk is versioned
+presentation_vibe eligible         # which commits of this branch may go to GitHub
+```
+
+- `main` is the framework, as on GitHub. A talk lives on its local branch `deck/<name>`.
+- A commit is either framework or private. Framework commits made during a talk are copied to
+  `main` with `git cherry-pick` and can be contributed; the talk stays on your machine.
+- A commit or push that would publish something private is refused.
+
+The whole concept, with an example: [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
 ## Concepts
 
@@ -261,7 +283,7 @@ vibe build mytalk -q l          # quick low-quality render; -q h for the talk
 vibe present mytalk -F          # full-screen player (→/space: next, ←: back, Esc on the last slide: end)
 vibe export mytalk --to pptx    # target/mytalk/mytalk.pptx
 vibe export mytalk --to odp     # LibreOffice Impress (+ the pptx); needs LibreOffice
-vibe export mytalk --to html    # target/mytalk/mytalk-web/, a website
+vibe export mytalk --to html    # nightly: target/mytalk/mytalk-web/, a website
 vibe status mytalk              # described animations: up to date / stale / missing
 vibe derive mytalk              # re-make derived assets from data/
 vibe preview mytalk -s 7        # PNG of every click of slide 7 → target/mytalk/preview/
@@ -287,7 +309,9 @@ Only one build of a deck runs at a time; a second one waits for the first.
 | `presentation_vibe docs` | Regenerate docs/*.md and the generated parts of README.md. | `--check` |
 | `presentation_vibe doctor` | Check the toolchain: LaTeX, dvisvgm, ffmpeg, fonts, player, display, node. |  |
 | `presentation_vibe editor NAME` | Editor support: build (and install) the VS Code extension, or show other configs. | `--install` |
-| `presentation_vibe export DECK` | Convert the last build to PowerPoint, LibreOffice, PDF, a website or the manim-slides format. | `--to` `-o` `--notes` |
+| `presentation_vibe eligible HEAD` | Which commits of this branch may go to GitHub, and why the others may not. | `--base` |
+| `presentation_vibe export DECK` | Convert the last build to PowerPoint, LibreOffice, PDF, manim-slides or (nightly) a website. | `--to` `-o` `--notes` |
+| `presentation_vibe hooks` | Install the git hooks that keep private files off public branches and remotes. |  |
 | `presentation_vibe lsp` | Start the language server on stdio (used by the editor extensions). |  |
 | `presentation_vibe new NAME` | Create decks/<name>/<name>.md with a minimal skeleton. | `--title` |
 | `presentation_vibe pack NAME` | Zip a deck (or a theme) for somebody else: they unzip it into decks/ (themes/). | `--theme` |
@@ -295,6 +319,7 @@ Only one build of a deck runs at a time; a second one waits for the first.
 | `presentation_vibe preview DECK` | Save the last frame of every click as PNG (+ sheet.png) from the last build. | `-s` |
 | `presentation_vibe stamp DECK ANIM_ID` | Record an animation's current description + hash in its spec.yml. |  |
 | `presentation_vibe status DECK` | List described animations: up-to-date, stale, missing or broken. | `--json` |
+| `presentation_vibe work NAME` | Put a deck on its own local branch deck/<name> (or switch to it), where it is versioned. |  |
 
 `vibe` is a short alias for `presentation_vibe`. DECK is a deck name (`sample`) or a path.
 <!-- /generated:cli -->
@@ -308,7 +333,8 @@ conda run -n presentation_vibe presentation_vibe docs   # regenerate docs/ and R
 ```
 
 Generated documentation: [VOCABULARY](docs/VOCABULARY.md) · [ERRORS](docs/ERRORS.md) ·
-[LIBRARY](docs/LIBRARY.md); hand-written: [SYNTAX](docs/SYNTAX.md) · [DECKS](docs/DECKS.md) · [THEMES](docs/THEMES.md) · [EDITORS](docs/EDITORS.md).
+[LIBRARY](docs/LIBRARY.md); hand-written: [SYNTAX](docs/SYNTAX.md) · [DECKS](docs/DECKS.md) · [THEMES](docs/THEMES.md) ·
+[WORKFLOW](docs/WORKFLOW.md) · [EDITORS](docs/EDITORS.md).
 To add a layout, animation, widget or recipe, add one file to its package (template in
 the package's `base.py`) and a test. History: [CHANGELOG.md](CHANGELOG.md).
 

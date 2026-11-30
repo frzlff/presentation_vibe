@@ -65,7 +65,7 @@ def pack_deck(deck_path: Path, out_dir: Path = TARGET) -> Path:
         raise PackError("the deck has errors, run `presentation_vibe check` first")
     if deck_path.parent.name != deck_path.stem:
         raise PackError(f"the deck must be in a folder of its own name: {deck_path.stem}/{deck_path.name}")
-    allowed = [deck_path.parent.resolve(), THEMES / deck.meta.theme, THEMES / PUBLIC_THEME]
+    allowed = [p.resolve() for p in (deck_path.parent, THEMES / deck.meta.theme, THEMES / PUBLIC_THEME)]
     outside = sorted({f for item in deck.items for f in referenced_files(deck, item)
                       if not any(f.resolve().is_relative_to(a) for a in allowed)})
     if outside:

@@ -1,6 +1,7 @@
 # presentation_vibe — notes for Claude
 
-Markdown decks → manim-slides presentations. Claude maintains the framework; other LLMs must be able to read it. Humans: see README.md.
+Markdown decks → manim-slides presentations. Claude maintains the framework; other LLMs must be
+able to read it. Humans: see README.md.
 
 ## Privacy (comes before every other rule)
 
@@ -14,17 +15,30 @@ organisations are not.
 - **`data/` is never committed and never packed.** Decks use `derived/` files made by recipes;
   a derived file carries the data's content, so it is as private as the deck it is in.
 - **Nothing identifying in committed files**: code, docstrings, tests, docs, sample deck, file
-  names, CHANGELOG, commit messages. The only exception is README's *Contact* section. Name colour roles (accent, second accent), not house
-  colours. Examples are invented ("My Group", "Your Name").
+  names, CHANGELOG, commit messages. The only exception is README's *Contact* section. Name
+  colour roles (accent, second accent), not house colours. Examples are invented ("My Group").
 - **An animation that shows an identity** (a logo, ...) is tagged `proprietary=true`; its code
   lives in the private theme. Generic code goes to `library/`; code that draws an identity only
   to that theme's `master.py`. Unsure whether something is proprietary: ask, default to private.
-- **Commits**: check `git diff --cached --stat` for files outside the list above and
-  run `pytest test/test_identity.py` (terms in the gitignored `forbidden_terms.txt`; pictures,
-  sound and history are not searched: look). Public history cannot be taken back: a leak that
-  is committed but not pushed means rewriting that commit, not a follow-up commit.
+- **Every commit is framework or private, never both** (docs/WORKFLOW.md; list: `PUBLIC` in
+  `eligibility.py`, a new public path is added there deliberately). The hooks check it
+  (`presentation_vibe hooks`); never `--no-verify`. They do not see pictures and sound: look.
+  A leak that is committed but not pushed means rewriting that commit, not a follow-up commit.
 - **Publishing or sending anything** (push, export to a website, upload) only when the user asks
   for it. Speaker notes are left out of HTML exports unless `--notes`.
+
+## Branches (docs/WORKFLOW.md)
+
+- `main` = GitHub's `main`, framework only. Framework work: a branch off `main`.
+- `deck/<name>` = one presentation, local, never pushed to a public remote and never merged into
+  `main`. Create / switch with `presentation_vibe work <name>`. The deck exists only there: no loose
+  copy in another checkout. Updates come in with `git merge main`.
+- Working on a talk and the framework needs a change: separate commit (code + test + CHANGELOG,
+  message without the talk), then `presentation_vibe eligible`, cherry-pick onto `main`, test there,
+  `git merge main` back. Push to GitHub only when the user asks.
+- `archive/...` = history from before publication. Read only, never pushed, never merged.
+- In a worktree use `./vibe <cmd>` and `PYTHONPATH=$PWD/src` for pytest: the conda env's
+  `presentation_vibe` is an editable install of the main checkout.
 
 ## Run
 

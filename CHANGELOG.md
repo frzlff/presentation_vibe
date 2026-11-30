@@ -20,9 +20,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - `export --to html` writes a website folder (`<deck>-web/index.html` + `assets/`): nothing is
   loaded from other sites, the deck's title, controls, a link per click. `--to html-single`: the
   same as one file. `--to manim`: a zip that plays with plain manim-slides. `--notes/--no-notes`;
-  HTML leaves the speaker notes out by default (they were published before).
+  HTML leaves the speaker notes out by default (they were published before). HTML is flagged
+  **nightly**.
 - `test_identity`: searches every publishable file for the terms in `forbidden_terms.txt`.
 - MIT license.
+- Presentations on local branches (`docs/WORKFLOW.md`): `presentation_vibe work <deck>` versions a
+  deck on `deck/<name>`, `hooks` installs git hooks that keep framework and private files in
+  separate commits and refuse to push private ones to a public remote, `eligible` lists which
+  commits may be published. `./vibe` runs the framework of the folder it is in (worktrees).
 
 ### Fixed
 - `opacity=` on an SVG background no longer fills shapes that only have an outline.

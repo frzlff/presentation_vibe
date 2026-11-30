@@ -1,32 +1,30 @@
-"""Nothing private in the files git would publish.
+"""Nothing private in the files that are published (the rules: docs/WORKFLOW.md).
 
 ``forbidden_terms.txt`` (gitignored, optional) has one case-insensitive regular expression per
-line; ``#`` starts a comment. Pixels, sound and the git history are not searched.
+line; ``#`` starts a comment. Pixels, sound and the git history are not searched here.
 """
-
-import re
-import subprocess
 
 import pytest
 
+from presentation_vibe import eligibility as el
 from presentation_vibe.paths import DECKS, PUBLIC_DECK, PUBLIC_THEME, REPO_ROOT
 from presentation_vibe.structure import load
 
 
-def publishable() -> list[str]:
+def visible() -> list[str]:
+    """Files git tracks or would add."""
     try:
-        out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-                             cwd=REPO_ROOT, check=True, capture_output=True, text=True).stdout
-    except (OSError, subprocess.CalledProcessError):
+        out = el.git("ls-files", "-z", "--cached", "--others", "--exclude-standard", cwd=REPO_ROOT)
+    except (OSError, RuntimeError):
         pytest.skip("not a git checkout")
-    return [f for f in out.split("\0") if f and (REPO_ROOT / f).is_file()]
+    return sorted(f for f in out.split("\0") if f and (REPO_ROOT / f).is_file())
 
 
-def test_only_the_sample_deck_and_the_default_theme_are_published():
-    allowed = {"decks/README.md", "themes/README.md"}
-    stray = [f for f in publishable() if f.startswith(("decks/", "themes/")) and f not in allowed
-             and not f.startswith((f"decks/{PUBLIC_DECK}/", f"themes/{PUBLIC_THEME}/"))]
-    assert not stray
+def test_private_files_are_invisible_to_git_except_on_a_deck_branch():
+    files = visible()
+    if el.current_branch(REPO_ROOT).startswith(el.DECK_BRANCH):
+        pytest.skip("a deck branch versions its deck")
+    assert [f for f in files if not el.is_public(f)] == []
 
 
 def test_the_sample_deck_uses_the_default_theme():
@@ -35,20 +33,14 @@ def test_the_sample_deck_uses_the_default_theme():
 
 
 def test_no_forbidden_terms():
-    terms_file = REPO_ROOT / "forbidden_terms.txt"
-    if not terms_file.exists():
-        pytest.skip("no forbidden_terms.txt on this machine")
-    terms = [t for line in terms_file.read_text(encoding="utf-8").splitlines()
-             if (t := line.split("#")[0].strip())]
-    rx = re.compile("|".join(f"(?:{t})" for t in terms), re.IGNORECASE)
+    files = [f for f in visible() if el.is_public(f)]
+    terms = el.load_terms(REPO_ROOT)
+    if terms is None:
+        pytest.skip(f"no {el.TERMS_FILE} on this machine")
     hits = []
-    for f in publishable():
-        if rx.search(f):
-            hits.append(f"{f}: file name")
+    for f in files:
+        hits += el.term_hits(f, "file name", terms)
         data = (REPO_ROOT / f).read_bytes()
-        if b"\0" in data:
-            data = b""  # binary (fonts, arrays, sound): not text
-        for n, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
-            if m := rx.search(line):
-                hits.append(f"{f}:{n}: {m.group(0)}")
+        if b"\0" not in data:  # binary (fonts, arrays, sound): not text
+            hits += el.term_hits(data.decode("utf-8", "replace"), f, terms)
     assert not hits, "\n".join(hits)

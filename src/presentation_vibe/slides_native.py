@@ -19,6 +19,7 @@ import zipfile
 from pathlib import Path
 
 EXPORT_FORMATS = ("pptx", "odp", "pdf", "handout", "html", "html-single", "manim")
+NIGHTLY = ("html", "html-single")  # not thought through yet, may change
 EXPORT_NAMES = {"handout": "{}-handout.pdf", "html": "{}-web", "html-single": "{}.html",
                 "manim": "{}-manim.zip"}  # default: {}.<format>
 

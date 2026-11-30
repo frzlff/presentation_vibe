@@ -15,7 +15,7 @@ import click
 
 from .diagnostics import DeckError
 from .paths import DECKS, REPO_ROOT, find_deck
-from .slides_native import EXPORT_FORMATS
+from .slides_native import EXPORT_FORMATS, NIGHTLY
 
 
 def _deck(name: str) -> Path:
@@ -92,14 +92,14 @@ def present(deck: str, player_args: tuple[str, ...]) -> None:
 @click.option("--to", "fmt", type=click.Choice(EXPORT_FORMATS),
               default="pptx", show_default=True,
               help="odp = LibreOffice Impress (needs LibreOffice); pdf = one page per click, "
-                   "handout = PDF with one page per slide; html = a folder for a website, "
-                   "html-single = one HTML file; manim = zip for plain manim-slides.")
+                   "handout = PDF with one page per slide; html (nightly) = a folder for a "
+                   "website, html-single (nightly) = one HTML file; manim = zip for plain manim-slides.")
 @click.option("-o", "--out", type=click.Path(path_type=Path), default=None,
               help="Output file or folder (default: in target/<deck>/).")
 @click.option("--notes/--no-notes", default=None,
               help="Include the speaker notes (default: not in html, else yes).")
 def export(deck: str, fmt: str, out: Path | None, notes: bool | None) -> None:
-    """Convert the last build to PowerPoint, LibreOffice, PDF, a website or the manim-slides format."""
+    """Convert the last build to PowerPoint, LibreOffice, PDF, manim-slides or (nightly) a website."""
     import json
 
     from .render import built_scenes
@@ -115,6 +115,9 @@ def export(deck: str, fmt: str, out: Path | None, notes: bool | None) -> None:
     except (FileNotFoundError, FileExistsError, RuntimeError) as e:
         raise click.ClickException(str(e)) from None
     click.echo(f"wrote {p}")
+    if fmt in NIGHTLY:
+        click.echo("note: HTML export is nightly: every click is a video, its text cannot be "
+                   "searched or read aloud, and format and options may change", err=True)
 
 
 @main.command()
@@ -242,6 +245,69 @@ def doctor() -> None:
 @click.option("--title", default=None, help="Title for the front matter.")
 def new(name: str, title: str | None) -> None:
     """Create decks/<name>/<name>.md with a minimal skeleton."""
+    _create_deck(name, title)
+    click.echo(f"created {(DECKS / name / f'{name}.md').relative_to(REPO_ROOT)}"
+               f"  → presentation_vibe check {name}")
+
+
+@main.command()
+@click.argument("name")
+def work(name: str) -> None:
+    """Put a deck on its own local branch deck/<name> (or switch to it), where it is versioned."""
+    from .workbranch import WorkError
+    from .workbranch import work as do_work
+
+    try:
+        for line in do_work(name, _create_deck):
+            click.echo(line)
+    except (WorkError, RuntimeError) as e:
+        raise click.ClickException(str(e)) from None
+
+
+@main.command()
+@click.argument("head", default="HEAD")
+@click.option("--base", default=None, help="What is public already (default: github/main, else main).")
+def eligible(head: str, base: str | None) -> None:
+    """Which commits of this branch may go to GitHub, and why the others may not."""
+    from . import eligibility as el
+
+    try:
+        base = base or next(b for b in ("github/main", "main")
+                            if el.git("rev-parse", "--verify", "-q", b, check=False).strip())
+        terms = el.load_terms()
+        verdicts = [el.judge(c, terms) for c in el.waiting(base, head)]
+    except (RuntimeError, StopIteration) as e:
+        raise click.ClickException(str(e) or "no branch github/main or main, use --base") from None
+    for v in verdicts:
+        mark = "ok     " if v.eligible else "private" if v.kind == "private" else "NO     "
+        click.echo(f"{mark} {v.sha[:8]} {v.subject}")
+        if mark.startswith("NO"):
+            for p in v.problems[:8]:
+                click.echo(f"           {p}")
+    ok = [v.sha[:8] for v in verdicts if v.eligible]
+    if terms is None:
+        click.echo(f"note: no {el.TERMS_FILE}, only paths were checked")
+    if not verdicts:
+        click.echo(f"nothing that {base} does not have")
+    elif ok and el.current_branch() != "main":
+        click.echo("\ncopy the framework commits to main:\n  git switch main && git cherry-pick "
+                   + " ".join(ok))
+    sys.exit(1 if any(not v.eligible and v.kind != "private" for v in verdicts) else 0)
+
+
+@main.command()
+def hooks() -> None:
+    """Install the git hooks that keep private files off public branches and remotes."""
+    from .eligibility import install_hooks
+
+    try:
+        for p in install_hooks(REPO_ROOT):
+            click.echo(f"installed {p}")
+    except (FileExistsError, RuntimeError) as e:
+        raise click.ClickException(str(e)) from None
+
+
+def _create_deck(name: str, title: str | None = None) -> None:
     d = DECKS / name
     p = d / f"{name}.md"
     if p.exists():
@@ -264,7 +330,6 @@ author: Your Name
 
 > Note: speaker notes go here.
 """, encoding="utf-8")
-    click.echo(f"created {p.relative_to(REPO_ROOT)}  → presentation_vibe check {name}")
 
 
 @main.command()

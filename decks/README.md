@@ -14,5 +14,7 @@ If it needs a theme, unzip `<theme>.theme.zip` into `../themes/`. Then
 
 **To share a deck:** `presentation_vibe pack <name>` writes `target/<name>.deck.zip`.
 
-Only `sample/` is in git. Everything else you put here stays on your machine.
+Only `sample/` is on GitHub. Everything else you put here stays on your machine: git ignores it,
+or `presentation_vibe work <name>` versions it on a local branch
+([docs/WORKFLOW.md](../docs/WORKFLOW.md)).
 Format: [docs/DECKS.md](../docs/DECKS.md).

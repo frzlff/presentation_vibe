@@ -1,0 +1,4 @@
+#!/bin/sh
+# Run the framework of *this* checkout (a worktree has its own): ./vibe build mytalk
+here=$(cd "$(dirname "$0")" && pwd)
+PYTHONPATH="$here/src" exec conda run --no-capture-output -n presentation_vibe presentation_vibe "$@"
