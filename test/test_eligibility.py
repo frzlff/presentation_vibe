@@ -222,6 +222,7 @@ def test_private_server_with_a_main_of_its_own(repo, monkeypatch):
     workbranch.backup()
     sh(repo, "fetch", "-q", "archive")
     assert sh(repo, "diff", "main", "archive/main").stdout == ""
+    assert len(el.waiting("github/main", "main", repo)) == 1  # on the server, not yet on GitHub
     sh(repo, "push", "-q", "github", "main")
     for ref in ("main-archive:refs/heads/main", "main-archive"):
         assert sh(repo, "push", "github", ref, ok=False).returncode

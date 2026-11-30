@@ -134,9 +134,16 @@ def current_branch(cwd: Path | None = None) -> str:
 
 def waiting(base: str, head: str = "HEAD", cwd: Path | None = None) -> list[str]:
     """Commits of ``head`` that ``base`` does not have (also not as a copy), oldest first."""
-    server = git("for-each-ref", "--format=^%(refname)", f"refs/heads/{SERVER_MAIN}*", cwd=cwd).split()
-    return git("rev-list", "--reverse", "--no-merges", "--cherry-pick", "--right-only",
-               f"{base}...{head}", *server, cwd=cwd).split()
+    commits = git("rev-list", "--reverse", "--no-merges", "--cherry-pick", "--right-only",
+                  f"{base}...{head}", cwd=cwd).split()
+    # a private server's own older history is not work of this branch; main's commits are, though
+    # the server has them too
+    server = git("for-each-ref", "--format=%(refname)", f"refs/heads/{SERVER_MAIN}*", cwd=cwd).split()
+    if server:
+        not_main = ["^main"] if git("branch", "--list", "main", cwd=cwd).strip() else []
+        own = set(git("rev-list", *server, *not_main, cwd=cwd).split())
+        commits = [c for c in commits if c not in own]
+    return commits
 
 
 def default_base(cwd: Path | None = None) -> str:
