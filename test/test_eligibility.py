@@ -142,6 +142,23 @@ def test_push_refuses_decks_also_under_another_name_or_past_the_hooks(repo, monk
     assert sh(repo, "ls-remote", "github").stdout.count("refs/heads") == 1
 
 
+def test_framework_updates_merge_into_a_deck_named_like_a_forbidden_term(repo, monkeypatch):
+    start_deck(repo, monkeypatch, "secretlab-talk")
+    sh(repo, "switch", "-q", "main")
+    write(repo, "src/a.py", "a = 2\n")
+    sh(repo, "commit", "-qam", "a is two")
+    sh(repo, "switch", "-q", "deck/secretlab-talk")
+    assert el.default_base(repo) == "main" and [
+        el.judge(c, None, repo).kind for c in el.waiting("main", "HEAD", repo)] == ["private"]
+    sh(repo, "merge", "--no-edit", "main")
+    assert "secretlab" in sh(repo, "log", "-1", "--format=%s").stdout
+    write(repo, "src/a.py", "a = 3\n")  # an ordinary framework commit is still checked
+    assert sh(repo, "commit", "-qam", "For secretlab", ok=False).returncode
+    sh(repo, "switch", "-q", "main")
+    assert el.default_base(repo) == "github/main"
+    assert sh(repo, "push", "github", "deck/secretlab-talk:refs/heads/x", ok=False).returncode
+
+
 def test_a_plain_push_of_a_deck_branch_fails_even_without_hooks(repo, monkeypatch):
     start_deck(repo, monkeypatch)
     sh(repo, "config", "push.default", "current")

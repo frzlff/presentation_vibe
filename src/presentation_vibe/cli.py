@@ -266,18 +266,17 @@ def work(name: str) -> None:
 
 @main.command()
 @click.argument("head", default="HEAD")
-@click.option("--base", default=None, help="What is public already (default: github/main, else main).")
+@click.option("--base", default=None, help="Compare with this (default: main; on main: github/main).")
 def eligible(head: str, base: str | None) -> None:
     """Which commits of this branch may go to GitHub, and why the others may not."""
     from . import eligibility as el
 
     try:
-        base = base or next(b for b in ("github/main", "main")
-                            if el.git("rev-parse", "--verify", "-q", b, check=False).strip())
+        base = base or el.default_base()
         terms = el.load_terms()
         verdicts = [el.judge(c, terms) for c in el.waiting(base, head)]
-    except (RuntimeError, StopIteration) as e:
-        raise click.ClickException(str(e) or "no branch github/main or main, use --base") from None
+    except RuntimeError as e:
+        raise click.ClickException(str(e)) from None
     for v in verdicts:
         mark = "ok     " if v.eligible else "private" if v.kind == "private" else "NO     "
         click.echo(f"{mark} {v.sha[:8]} {v.subject}")

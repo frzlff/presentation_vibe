@@ -134,6 +134,15 @@ def waiting(base: str, head: str = "HEAD", cwd: Path | None = None) -> list[str]
                f"{base}...{head}", cwd=cwd).split()
 
 
+def default_base(cwd: Path | None = None) -> str:
+    """What a branch is compared with: ``main``; for ``main`` itself, GitHub's."""
+    bases = ("github/main", "main") if current_branch(cwd) == "main" else ("main", "github/main")
+    for b in bases:
+        if git("rev-parse", "--verify", "-q", b, cwd=cwd, check=False).strip():
+            return b
+    raise RuntimeError("there is no branch main or github/main, use --base")
+
+
 # ---- hooks ----------------------------------------------------------------------------------
 
 def check_staged(cwd: Path | None = None) -> list[str]:
@@ -161,6 +170,9 @@ def check_message(message: str, cwd: Path | None = None) -> list[str]:
     paths = _paths(git("diff", "--cached", "--name-only", "-z", "--no-renames", cwd=cwd))
     if kind_of(paths) != "framework":
         return []
+    if current_branch(cwd).startswith(DECK_BRANCH) and git(
+            "rev-parse", "--verify", "-q", "MERGE_HEAD", cwd=cwd, check=False).strip():
+        return []  # "Merge branch 'main' into deck/<name>": merges of a deck branch stay there
     text = "\n".join(x for x in message.splitlines() if not x.startswith("#"))
     hits = term_hits(text, "message", load_terms(cwd))
     return ["the message of a framework commit names something private:", *hits] if hits else []
