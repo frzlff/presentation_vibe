@@ -48,6 +48,9 @@ To put a talk away: `git switch main`, with the same two checks.
 ## 4. Say where they left off
 
 In a few lines: branch and folder now in use, last commits (`git log --oneline -5 -- decks/<name>`),
-`presentation_vibe check <name>` (problems, stale animations), whether `main` has updates that the
-talk lacks (`git rev-list --count HEAD..main`; offer `git merge main`), commits not backed up (offer
-`presentation_vibe backup`). Then ask what to continue with.
+what `presentation_vibe check <name>` reports (problems, stale animations). Then ask what to continue
+with; nothing else.
+
+Do not propose merging `main`, rebuilding, pushing or backing up: a talk behind `main` is normal,
+`build` knows what changed, and the backup is made when the work is finished (/publish). Mention one of
+them only if it blocks the user's next step (e.g. the talk needs a widget that only `main` has).

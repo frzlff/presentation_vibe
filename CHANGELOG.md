@@ -26,6 +26,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - `presentation_vibe talks` lists the talks (open, put away, unversioned, on the server) with unsaved
   files, running builds and backup state; project skill `/talks` lets you choose one and switches
   there. `work` refuses to switch during a build or with uncommitted deck or theme files.
+- `presentation_vibe publish` (skill `/publish`): `main` to the public server, if every commit is
+  eligible, and the backup, in one repeatable step.
 - MIT license.
 - Presentations on private branches (`docs/WORKFLOW.md`): `presentation_vibe work <deck>` versions a
   deck on `deck/<name>`, `work --theme` a theme on `theme/<name>` (merged into the decks that use it),
@@ -35,6 +37,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
   commits may be published. `./vibe` runs the framework of the folder it is in (worktrees).
 
 ### Fixed
+- Changes to commands, checks, exports, git tools, comments or docstrings no longer re-render every
+  slide of every deck: the cache key covers only code that draws (`codehash.py`).
 - `opacity=` on an SVG background no longer fills shapes that only have an outline.
 
 ### Changed

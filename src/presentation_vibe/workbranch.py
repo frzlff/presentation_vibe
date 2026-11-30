@@ -15,8 +15,11 @@ from .eligibility import (
     THEME_BRANCH,
     current_branch,
     git,
+    judge,
+    load_terms,
     main_checkout,
     private_remotes,
+    waiting,
 )
 from .paths import DECKS, PUBLIC_DECK, PUBLIC_THEME, REPO_ROOT, THEMES
 from .talks import building, unsaved
@@ -168,3 +171,34 @@ def backup() -> tuple[str, list[str]]:
     branches = [b for b in names if b.startswith(LOCAL_BRANCHES)]
     git("push", remote, f"{server_main or 'main'}:main", *branches, cwd=REPO_ROOT)
     return remote, ["main", *branches]
+
+
+def publish() -> list[str]:
+    """Everything that should leave this machine, in one go; safe to repeat.
+
+    ``main`` to the remote it follows (public), if every commit is eligible, then ``backup``.
+    Works from any branch and changes no files. Returns what is where.
+    """
+    remote = git("config", "--get", "branch.main.remote", cwd=REPO_ROOT, check=False).strip()
+    private = private_remotes(REPO_ROOT)
+    done = []
+    if remote and remote not in private:
+        git("fetch", remote, cwd=REPO_ROOT)
+        there = f"{remote}/main"
+        if git("rev-list", "-n", "1", there, "^main", cwd=REPO_ROOT).strip():
+            raise WorkError(f"{remote} has commits that main lacks: git switch main && git pull")
+        new = waiting(there, "main", REPO_ROOT)
+        terms = load_terms(REPO_ROOT)
+        bad = [v for v in (judge(c, terms, REPO_ROOT) for c in new) if not v.eligible]
+        if bad:
+            raise WorkError("not eligible, nothing was pushed:\n" + "\n".join(
+                f"  {v.sha[:8]} {v.subject}: " + "; ".join(v.problems[:3]) for v in bad))
+        if git("rev-list", "-n", "1", "main", f"^{there}", cwd=REPO_ROOT).strip():
+            git("push", remote, "main", cwd=REPO_ROOT)
+        done.append(f"{remote}: main ({len(new)} new)")
+    if private:
+        name, branches = backup()
+        done.append(f"{name}: " + ", ".join(branches))
+    if not done:
+        raise WorkError("main follows no remote: git branch --set-upstream-to <remote>/main main")
+    return done

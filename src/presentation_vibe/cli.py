@@ -304,6 +304,19 @@ def backup() -> None:
 
 
 @main.command()
+def publish() -> None:
+    """Push main to GitHub (if every commit is eligible) and back everything up, in one go."""
+    from .workbranch import WorkError
+    from .workbranch import publish as do_publish
+
+    try:
+        for line in do_publish():
+            click.echo(line)
+    except (WorkError, RuntimeError) as e:
+        raise click.ClickException(str(e)) from None
+
+
+@main.command()
 @click.argument("head", default="HEAD")
 @click.option("--base", default=None, help="Compare with this (default: main; on main: github/main).")
 def eligible(head: str, base: str | None) -> None:

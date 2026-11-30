@@ -24,8 +24,8 @@ organisations are not.
   `eligibility.py`, a new public path is added there deliberately). The hooks check it
   (`presentation_vibe hooks`); never `--no-verify`. They do not see pictures and sound: look.
   A leak that is committed but not pushed means rewriting that commit, not a follow-up commit.
-- **Publishing or sending anything** (push, export to a website, upload) only when the user asks
-  for it. Speaker notes are left out of HTML exports unless `--notes`.
+- **Publishing or sending anything** to a public place (push, website, upload) only when the user
+  asks for it. Speaker notes are left out of HTML exports unless `--notes`.
 
 ## Branches (docs/WORKFLOW.md)
 
@@ -44,6 +44,24 @@ organisations are not.
 - `archive/...` = history from before publication. Read only, never pushed, never merged.
 - In a worktree use `./vibe <cmd>` and `PYTHONPATH=$PWD/src` for pytest: the conda env's
   `presentation_vibe` is an editable install of the main checkout.
+
+## Finishing work (no loops)
+
+A task is done when its result is committed, tested and, if the user asked for it, published. One
+request, one pass:
+
+- "push / publish / back up / reflect" = the whole of `/publish` at once, never half of it with the other
+  half as a question. The private backup needs no extra permission once work on a talk is committed;
+  the public push does (once per request, not per commit).
+- **Normal states are not to-dos**: a talk or theme behind `main`, a build older than the code, an
+  archive branch. Do not report them as leftovers, do not offer to fix them, do not merge `main` into
+  all talks "to be in sync". Merge when a talk needs something from `main`, or on request.
+- **Do not rebuild talks after framework changes.** The cache key covers only code that draws
+  (`codehash.py`), so `build` re-renders what really changed, when somebody builds.
+- A bug found while finishing is fixed within the same pass, before publishing. Found after: fix, test,
+  commit, and say so in one line.
+- End with the result. No list of further steps unless something is broken or needs a decision only the
+  user can make.
 
 ## Run
 

@@ -39,7 +39,7 @@ presentation_vibe work mytalk              # branch deck/mytalk; new deck, or th
 # ... write slides ...
 git add decks/mytalk && git commit -m "Outline"
 
-git merge main                             # get framework updates, whenever you like
+git merge main                             # only if the talk needs something new from the framework
 presentation_vibe backup                   # copy all talks and themes to the private server
 presentation_vibe talks                    # which talks there are, where they are open
 git switch main                            # put the talk away; it is safe in its branch
@@ -81,7 +81,9 @@ copy the framework commits to main:
   git switch main && git cherry-pick 5ca1ab1e
 ```
 
-Run the tests on `main`, then `git push github main`. Back on the talk, `git merge main`.
+Run the tests on `main`, then `presentation_vibe publish` (public push, if every commit is eligible, and
+backup in one go; `/publish` in Claude Code). A talk does not have to follow `main`: merge it when the
+talk needs something new. Only code that draws makes `build` render slides again.
 Larger work on the framework starts on `main` in a branch of its own (any name but `deck/...`).
 
 ## What is checked

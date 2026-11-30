@@ -337,3 +337,26 @@ def test_no_switch_while_a_build_is_running(repo, monkeypatch):
         with pytest.raises(workbranch.WorkError, match="a build of talk is running"):
             workbranch.work_deck("talk", None)
     assert workbranch.work_deck("talk", None) == ["on branch deck/talk"]
+
+
+def test_publish_does_everything_at_once_and_can_be_repeated(repo, monkeypatch):
+    sh(repo, "config", "branch.main.remote", "github")
+    start_deck(repo, monkeypatch)
+    sh(repo, "switch", "-q", "main")
+    write(repo, "src/a.py", "a = 2\n")
+    sh(repo, "commit", "-qam", "a is two")
+    workbranch.work_deck("talk", None)  # works from any branch
+    assert workbranch.publish() == ["github: main (1 new)", "archive: main, deck/talk"]
+    assert workbranch.publish() == ["github: main (0 new)", "archive: main, deck/talk"]
+    heads = sh(repo, "ls-remote", "--heads", "github").stdout.split()
+    assert heads == [sh(repo, "rev-parse", "main").stdout.strip(), "refs/heads/main"]
+
+
+def test_publish_pushes_nothing_if_a_commit_is_not_eligible(repo, monkeypatch):
+    use(repo, monkeypatch)
+    sh(repo, "config", "branch.main.remote", "github")
+    write(repo, "src/a.py", "a = 'secretlab'\n")
+    sh(repo, "commit", "-qam", "x", "--no-verify")
+    with pytest.raises(workbranch.WorkError, match="nothing was pushed"):
+        workbranch.publish()
+    assert sh(repo, "ls-remote", "--heads", "archive").stdout == ""
