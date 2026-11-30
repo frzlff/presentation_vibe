@@ -11,6 +11,7 @@ from pathlib import Path
 from .eligibility import (
     DECK_BRANCH,
     LOCAL_BRANCHES,
+    SERVER_MAIN,
     THEME_BRANCH,
     current_branch,
     git,
@@ -115,13 +116,43 @@ def _bring_theme(deck_path: Path) -> list[str]:
     return []
 
 
+def update_server_main(remote: str) -> str | None:
+    """Merge ``main`` into ``main-<remote>``, without switching branches. None: no such branch.
+
+    For a private server whose ``main`` has commits of its own (older history, colleagues' work)
+    and therefore cannot simply be the same as ``main``.
+    """
+    branch = SERVER_MAIN + remote
+    if not _has_branch(branch):
+        return None
+    if f"branch refs/heads/{branch}\n" in git("worktree", "list", "--porcelain", cwd=REPO_ROOT):
+        raise WorkError(f"{branch} is checked out; switch to another branch first")
+    git("fetch", remote, "main", cwd=REPO_ROOT)
+    for new in ("FETCH_HEAD", "main"):
+        have = git("rev-parse", branch, cwd=REPO_ROOT).strip()
+        want = git("rev-parse", new, cwd=REPO_ROOT).strip()
+        if not git("rev-list", "-n", "1", want, f"^{have}", cwd=REPO_ROOT).strip():
+            continue  # already in
+        try:
+            tree = git("merge-tree", "--write-tree", have, want, cwd=REPO_ROOT).split()[0]
+        except RuntimeError as e:
+            raise WorkError(f"{new} does not merge into {branch} by itself; do it by hand: git switch "
+                            f"{branch} && git merge {want[:8]}") from e
+        what = "main" if new == "main" else f"{remote}'s main"
+        commit = git("commit-tree", tree, "-p", have, "-p", want, "-m", f"Merge {what}", cwd=REPO_ROOT)
+        git("update-ref", f"refs/heads/{branch}", commit.strip(), have, cwd=REPO_ROOT)
+    return branch
+
+
 def backup() -> tuple[str, list[str]]:
     """Push ``main`` and all deck and theme branches to the private remote. Never forces."""
     remotes = private_remotes(REPO_ROOT)
     if not remotes:
         raise WorkError("no private remote: mark one with\n  git config --add "
                         "presentation-vibe.privateRemote <its URL>")
+    remote = remotes[0]
+    server_main = update_server_main(remote)
     names = git("for-each-ref", "--format=%(refname:short)", "refs/heads/", cwd=REPO_ROOT).split()
-    branches = [b for b in names if b == "main" or b.startswith(LOCAL_BRANCHES)]
-    git("push", remotes[0], *branches, cwd=REPO_ROOT)
-    return remotes[0], branches
+    branches = [b for b in names if b.startswith(LOCAL_BRANCHES)]
+    git("push", remote, f"{server_main or 'main'}:main", *branches, cwd=REPO_ROOT)
+    return remote, ["main", *branches]

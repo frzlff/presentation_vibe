@@ -26,7 +26,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 - MIT license.
 - Presentations on private branches (`docs/WORKFLOW.md`): `presentation_vibe work <deck>` versions a
   deck on `deck/<name>`, `work --theme` a theme on `theme/<name>` (merged into the decks that use it),
-  `backup` pushes them to a remote marked as private, `hooks` installs git hooks that keep framework and private files in
+  `backup` pushes them to a remote marked as private
+  (also one whose `main` has its own history, kept in `main-<remote>`), `hooks` installs git hooks that keep framework and private files in
   separate commits and refuse to push private ones to a public remote, `eligible` lists which
   commits may be published. `./vibe` runs the framework of the folder it is in (worktrees).
 

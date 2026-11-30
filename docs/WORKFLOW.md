@@ -111,6 +111,11 @@ On a deck or theme branch a plain `git push` then goes there, too. Without a pri
 branch has a push target that does not exist, so a plain `git push` fails. `backup` never overwrites
 newer work on the server. Not in it: `data/`, `target/`, folders without a branch.
 
+If that server's `main` already has a history of its own, keep it in a local branch
+`main-<remote name>`, once: `git fetch myserver && git branch main-myserver myserver/main`, then
+join it with `main` by a merge. From then on `backup` merges `main` (and what others pushed there) into
+it and pushes it as the server's `main`. The files stay the same as on GitHub, only the history differs.
+
 A colleague with access gets a talk with everything it needs:
 
 ```bash

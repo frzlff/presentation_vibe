@@ -39,6 +39,8 @@ organisations are not.
 - Working on a talk and the framework needs a change: separate commit (code + test + CHANGELOG,
   message without the talk), then `presentation_vibe eligible`, cherry-pick onto `main`, test there,
   `git merge main` back. Push to GitHub only when the user asks.
+- `main-<remote>` = that private server's `main` (own older history + merges of `main`), kept by
+  `backup`; never push it to GitHub, never merge it into `main`.
 - `archive/...` = history from before publication. Read only, never pushed, never merged.
 - In a worktree use `./vibe <cmd>` and `PYTHONPATH=$PWD/src` for pytest: the conda env's
   `presentation_vibe` is an editable install of the main checkout.

@@ -190,11 +190,54 @@ def test_theme_branch_comes_with_the_deck_and_both_are_backed_up(repo, monkeypat
     assert workbranch.work_deck("talk", None) == ["on branch deck/talk"]
     assert sh(repo, "push").returncode == 0  # a plain push goes to the private remote
 
-    assert workbranch.backup() == ("archive", ["deck/talk", "main", "theme/mine"])
+    assert workbranch.backup() == ("archive", ["main", "deck/talk", "theme/mine"])
     assert sh(repo, "ls-remote", "--heads", "archive").stdout.count("refs/heads/") == 3
     assert sh(repo, "ls-remote", "--heads", "github").stdout.count("refs/heads/") == 1
     assert sh(repo, "push", "github", "theme/mine", ok=False).returncode
     assert sh(repo, "push", "github", "theme/mine:refs/heads/x", ok=False).returncode
+
+
+def test_private_server_with_a_main_of_its_own(repo, monkeypatch):
+    use(repo, monkeypatch)
+    sh(repo, "switch", "-q", "--orphan", "old")  # older, unrelated history, as on the server
+    write(repo, "old.txt", "secretlab\n")
+    sh(repo, "add", "-f", "old.txt")
+    sh(repo, "commit", "-qm", "Old", "--no-verify")
+    sh(repo, "push", "-q", "archive", "old:main")
+    sh(repo, "switch", "-q", "main")
+    tree = sh(repo, "rev-parse", "main^{tree}").stdout.strip()
+    joined = sh(repo, "commit-tree", tree, "-p", "old", "-p", "main", "-m", "Join").stdout.strip()
+    sh(repo, "branch", "main-archive", joined)
+
+    start_deck(repo, monkeypatch)
+    sh(repo, "merge", "-q", "--no-edit", "main-archive")
+    assert [el.judge(c, None, repo).kind for c in el.waiting("main", "HEAD", repo)] == ["private"]
+    workbranch.backup()
+    sh(repo, "fetch", "-q", "archive")
+    assert sh(repo, "rev-parse", "archive/main^{tree}").stdout.strip() == tree
+
+    sh(repo, "switch", "-q", "main")  # a framework update reaches the server without force
+    write(repo, "src/a.py", "a = 2\n")
+    sh(repo, "commit", "-qam", "a is two")
+    workbranch.backup()
+    sh(repo, "fetch", "-q", "archive")
+    assert sh(repo, "diff", "main", "archive/main").stdout == ""
+    sh(repo, "push", "-q", "github", "main")
+    for ref in ("main-archive:refs/heads/main", "main-archive"):
+        assert sh(repo, "push", "github", ref, ok=False).returncode
+
+    sh(repo, "switch", "-q", "--detach", "archive/main")  # a colleague pushes to the server
+    write(repo, "src/b.py", "b = 1\n")
+    sh(repo, "add", ".")
+    sh(repo, "commit", "-qm", "b")
+    sh(repo, "push", "-q", "archive", "HEAD:main")
+    sh(repo, "switch", "-q", "main")
+    workbranch.backup()
+    sh(repo, "fetch", "-q", "archive")
+    assert "src/b.py" in sh(repo, "ls-tree", "-r", "--name-only", "archive/main").stdout
+    sh(repo, "switch", "-q", "main-archive")
+    with pytest.raises(workbranch.WorkError, match="checked out"):
+        workbranch.backup()
 
 
 def test_a_loose_theme_is_never_overwritten(repo, monkeypatch):
