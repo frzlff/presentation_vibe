@@ -4,11 +4,11 @@ You use this repository to make presentations, which are yours, and you may impr
 on the way, which is for everybody. Branches keep the two apart.
 
 ```
-main           F1 ───── F2 ───────────── F3'      = GitHub: framework only
-                          \              ▲  \
-                           \   cherry-pick│   \ git merge main
-                            \             │    \
-deck/mytalk                  T1 ── T2 ── F3 ───── T3      only on your machine
+main          F1 ──── F2 ────────────────── F3'          = GitHub: framework only
+                       \                     ▲ \
+                        \        cherry-pick │  \ git merge main
+                         \                   │   \
+deck/mytalk               T1 ─── T2 ─────── F3 ── T3     only on your machine
 
 F = framework commit     T = commit of the talk     F3' = the copy of F3 on main
 ```
